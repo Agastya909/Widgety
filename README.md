@@ -49,15 +49,18 @@ open /Applications/Widgety.app
 
 ### First steps
 
-1. Click the **♫** icon in the menu bar and choose **Settings…**
-2. Allow location if you want the weather.
-3. Turn on **Beats** if you want the progress bar to move, and allow audio recording when macOS asks.
-4. Play something and lock your Mac with <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>Q</kbd>.
+The first time you open Widgety, a setup screen asks for the two optional permissions and helps you turn off Apple's clock.
+
+<p align="center"><img src="images/setup.png" alt="The setup screen, asking for location and system audio" width="460"></p>
+
+1. Click **Allow** for the parts you want, then **Done**.
+2. Play something and lock your Mac with <kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>Q</kbd>.
+3. To change how it looks, click the **♫** icon in the menu bar and choose **Settings…**
 
 Widgety opens at login from then on. You can turn that off in Settings.
 
 > [!TIP]
-> Answer permission prompts while your Mac is unlocked, because you can't answer them on the lock screen. After you update Widgety, macOS may ask again. If something stops working, turn its setting off and on.
+> After you update Widgety, macOS may ask for permissions again. Widgety asks when it starts, because you can't answer on the lock screen.
 
 ## Themes
 
@@ -71,34 +74,39 @@ The clock and weather move to the centre. Choose a digital or an analog clock.
 
 ## Settings
 
-<p align="center"><img src="images/settings.png" alt="Widgety's settings window" width="400"></p>
+The top of the window previews your lock screen, with the song that's playing, and changes as you move each control.
+
+<p align="center"><img src="images/settings.png" alt="Widgety's settings window, with a live preview above the controls" width="720"></p>
 
 **Look**
 
 | Setting | What it does |
 |---|---|
 | **Theme** | Dark, Light, or Album |
-| **Colour** | How strongly the cover's colours fill the player. Album theme only |
-| **Glass** | How see-through the player is, from Clear to Solid |
 | **Clock** | Digital or analog |
+| **Album colour** | How strongly the cover's colours fill the player. Album theme only |
+| **Glass** | How see-through the player is, from Clear to Solid |
+| **Reset to defaults** | Resets the theme, clock, sliders, hide timer and display. Your switches and permissions stay as they are |
 
 **Player**
 
 | Setting | What it does |
 |---|---|
+| **Beats** | Makes the progress bar move with the music. Needs the system audio permission |
 | **Hide when paused** | Never, or after 1, 5 or 10 minutes |
-| **Beats** | Makes the progress bar move with the music. Off by default |
+| **YouTube Music's own volume** | The volume bar moves YouTube Music's own slider instead of the Mac's volume. [Needs a short setup](#youtube-music-volume) |
 | **Movement** | How tall the waves get, from Calm to Strong |
 | **Waves** | Their shape, from long and Smooth to short and Rigid |
 
-**Everything else**
+**Mac**
 
 | Setting | What it does |
 |---|---|
-| **Control YouTube Music's volume** | The volume bar moves YouTube Music's own slider instead of the Mac's volume. [Needs a short setup](#youtube-music-volume) |
-| **Clear Cache** | Deletes saved album covers. Widgety keeps up to 100 MB |
 | **Show on** | Which display shows Widgety. Appears only when you have more than one |
 | **Open at login** | Starts Widgety when you log in |
+| **Saved covers** | Clears saved album covers. Widgety keeps up to 100 MB |
+
+**Permissions** lists what Widgety can use, why, and whether it's allowed.
 
 ### Smooth or rigid waves
 
@@ -116,7 +124,7 @@ Widgety asks only for what a feature needs. Everything else keeps working if you
 | **System audio recording** | To measure how loud the bass, middle and treble are for Beats. Sound is measured in memory, and never saved or sent | The progress bar doesn't move with the music |
 | **Automation (Brave)** | To move YouTube Music's volume slider | The volume bar controls the Mac's volume |
 
-You can change these in **System Settings → Privacy & Security**.
+You can see and change these in Widgety's Settings, under **Permissions**.
 
 ### YouTube Music volume
 
@@ -124,7 +132,7 @@ This works with YouTube Music in the [Brave](https://brave.com) browser, as a ta
 
 1. In Brave's menu bar, turn on **View → Developer → Allow JavaScript from Apple Events**.
 2. Play a song in YouTube Music.
-3. In Widgety's Settings, turn on **Control YouTube Music's volume** and click **Allow** when macOS asks.
+3. In Widgety's Settings, under **Player**, turn on **YouTube Music's own volume** and click **Allow** when macOS asks.
 
 > [!WARNING]
 > The Brave setting isn't only for Widgety. Any app you allow to control Brave can then run code in your open pages. Turn it off if you stop using this.
@@ -141,7 +149,7 @@ Anyone who can see your locked Mac can see what's playing, and can use the music
 
 ## Good to know
 
-- **It uses private parts of macOS.** Apple has no public way to draw on the lock screen or read what's playing, so a macOS update could break Widgety. It also can't be on the App Store.
+- **It uses private parts of macOS.** Apple has no public way to draw on the lock screen, read what's playing, or check the audio permission, so a macOS update could break Widgety. It also can't be on the App Store.
 - **The display stays on while music plays on the lock screen.** It sleeps as usual once you pause.
 - **YouTube Music's search is unofficial.** If it changes, you'll see the smaller cover from your music app.
 
