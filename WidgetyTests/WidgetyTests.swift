@@ -33,6 +33,38 @@ struct TrackTests {
 }
 
 struct NowPlayingTests {
+    @Test @MainActor func seekingMovesTheSongAtOnceAndStaysInside() {
+        let player = NowPlaying()
+        var sent: [Int] = []
+        player.run = { _, value, _ in sent.append(value) }
+        player.seek(to: 10)
+        #expect(player.track == nil && sent.isEmpty)
+        player.update(Track(payload: ["title": "Song", "duration": 200.0, "elapsedTime": 20.0]))
+        for (wanted, expected) in [(90.0, 90.0), (-5, 0), (500, 200)] {
+            player.seek(to: wanted)
+            #expect(player.track?.position(at: Date()) == expected)
+        }
+        #expect(sent == [90_000_000, 0, 200_000_000])
+    }
+
+    @Test @MainActor func toggleIsSentOnlyWhenPlayOrPauseIsRefused() {
+        for (works, expected) in [(true, [1]), (false, [1, 2])] {
+            let player = NowPlaying()
+            var sent: [Int] = []
+            player.run = { _, value, then in sent.append(value); then(works) }
+            player.update(track("Song", art: "AA=="))
+            player.playPause()
+            #expect(sent == expected)
+        }
+    }
+
+    @Test func shuffleAndRepeatAreReadOnlyWhenShared() {
+        let plain = Track(payload: ["title": "Song"]), full = Track(payload: ["title": "Song", "shuffleMode": 3, "repeatMode": 2])
+        #expect(plain?.shuffles == nil && plain?.repeats == nil)
+        #expect(full?.shuffles == true && full?.repeats == .one)
+        #expect([Repeat.off, .all, .one].map(\.next) == [.all, .one, .off])
+    }
+
     @Test func commandNumbersMatchMacOS() {
         let commands: [NowPlaying.Command] = [.play, .pause, .toggle, .next, .previous]
         #expect(commands.map(\.rawValue) == [0, 1, 2, 4, 5])
@@ -49,42 +81,45 @@ struct NowPlayingTests {
         #expect(player.pausedAt == nil)
     }
 
-    @Test @MainActor func aBriefGapBetweenTracksKeepsTheOldSong() async throws {
+    @Test @MainActor func aNewTitleShowsAtOnceAndItsCoverFollows() async throws {
         let player = NowPlaying()
+        player.patience = 0.3
         player.update(track("One", art: "AA=="))
         player.update(nil)
+        #expect(player.isLoading && player.track != nil)
         player.update(track("Two"))
-        #expect(player.track?.title == "One")
-        player.update(track("Two", art: "AA=="))
+        #expect(!player.isLoading && player.track?.title == "Two" && player.artwork.isLoading)
+        try await Task.sleep(for: .seconds(0.6))
         #expect(player.track?.title == "Two")
-        try await Task.sleep(for: .seconds(3.3))
-        #expect(player.track?.title == "Two")
+        player.update(nil)
+        try await Task.sleep(for: .seconds(0.6))
+        #expect(player.track == nil && !player.isLoading)
+    }
+
+    @Test @MainActor func skippingLoadsUntilThePlayerAnswersOrTimeIsUp() async throws {
+        func song(_ title: String, at elapsed: Double) -> Track { Track(payload: ["title": title, "duration": 200.0, "elapsedTime": elapsed])! }
+        let player = NowPlaying()
+        player.patience = 0.3
+        player.run = { _, _, _ in }
+        player.update(song("One", at: 90))
+        player.skip(.next)
+        #expect(player.isLoading)
+        player.update(song("One", at: 91))
+        #expect(player.isLoading)
+        player.update(song("Two", at: 0))
+        #expect(!player.isLoading && player.track?.title == "Two")
+        player.update(song("Two", at: 60))
+        player.skip(.previous)
+        player.update(song("Two", at: 0))
+        #expect(!player.isLoading)
+        player.skip(.next)
+        try await Task.sleep(for: .seconds(0.6))
+        #expect(!player.isLoading && player.track?.title == "Two")
     }
 }
 
 struct ArtworkTests {
-    private func results(title: String, artist: String, length: String) -> Data {
-        func column(_ runs: [String]) -> [String: Any] {
-            ["musicResponsiveListItemFlexColumnRenderer": ["text": ["runs": runs.map { ["text": $0] }]]]
-        }
-        let item: [String: Any] = [
-            "flexColumns": [column([title]), column([artist, " • ", "Album", " • ", length])],
-            "thumbnail": ["thumbnails": [["url": "https://yt3.googleusercontent.com/abc=w120-h120-l90-rj"]]],
-        ]
-        return try! JSONSerialization.data(withJSONObject: ["contents": [["musicResponsiveListItemRenderer": item]]])
-    }
-
-    @Test func matchesTitleArtistAndLength() {
-        let song = track("The Batman (from \"The Batman\")", artist: "Michael Giacchino", duration: 407.5)
-        let found = YouTubeMusic.coverURL(in: results(title: song.title, artist: song.artist, length: "6:48"), for: song)
-        #expect(found?.absoluteString == "https://yt3.googleusercontent.com/abc=w800-h800-l90-rj")
-        #expect(YouTubeMusic.coverURL(in: results(title: "Other", artist: song.artist, length: "6:48"), for: song) == nil)
-        #expect(YouTubeMusic.coverURL(in: results(title: song.title, artist: "Someone", length: "6:48"), for: song) == nil)
-        #expect(YouTubeMusic.coverURL(in: results(title: song.title, artist: song.artist, length: "5:10"), for: song) == nil)
-        #expect(YouTubeMusic.coverURL(in: Data("oops".utf8), for: song) == nil)
-    }
-
-    @Test func cacheDropsOldestAndRemembersAnswers() throws {
+    @Test func cacheDropsOldestAndRemembersConfirmed() throws {
         let name = "test-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         let folder = URL.temporaryDirectory.appending(path: name)
@@ -98,10 +133,9 @@ struct ArtworkTests {
         #expect(cache.read("a") == nil)
         #expect(cache.read("b") != nil && cache.read("c") != nil)
         cache.confirm("b")
-        cache.reject("c")
-        #expect(cache.isConfirmed("b") && cache.isRejected("c") && cache.read("c") == nil)
+        #expect(cache.isConfirmed("b") && !cache.isConfirmed("c"))
         cache.clear()
-        #expect(cache.size == 0 && cache.isRejected("c"))
+        #expect(cache.size == 0)
     }
 }
 
@@ -152,32 +186,44 @@ struct AppVolumeTests {
     }
 
     @Test @MainActor func theAppsVolumeIsUsedOnlyWhileItAnswers() async throws {
-        var sent: [Float] = [], answers = true
-        let app = AppVolume(bundleIDs: ["music"]) { _, level in
-            if let level { sent.append(level) }
-            return answers ? .level(level ?? 0.123) : .failed(help: "")
+        var sent: [AppVolume.Action] = [], answers = true
+        let app = AppVolume(bundleIDs: ["music"]) { _, action in
+            if let action { sent.append(action) }
+            guard answers else { return .failed(help: "") }
+            if case let .level(level) = action { return .playing(level: level, repeats: .off, cover: nil) }
+            if case let .repeats(mode) = action { return .playing(level: 0.4, repeats: mode, cover: nil) }
+            return .playing(level: 0.123, repeats: .off, cover: nil)
         }
         let volume = Volume(apps: [app])
         volume.refresh(for: song("One", app: "other"), usesApps: true)
         let mac = volume.level
         volume.refresh(for: song("One", app: "music"), usesApps: false)
         try await Task.sleep(for: .seconds(0.1))
-        #expect(volume.level == mac)
+        #expect(volume.level == mac && volume.repeats == nil)
         volume.refresh(for: song("Two", app: "music"), usesApps: true)
         try await Task.sleep(for: .seconds(0.1))
         #expect(volume.level == 0.123)
         for value: Float in [0.2, 0.3, 0.4] { volume.set(value) }
         #expect(volume.level == 0.4)
         try await Task.sleep(for: .seconds(0.1))
-        #expect(sent == [0.2, 0.4] && volume.level == 0.4)
+        #expect(sent == [.level(0.2), .level(0.4)] && volume.level == 0.4)
+        volume.press(.repeats(.all))
+        #expect(volume.repeats == .all)
+        try await Task.sleep(for: .seconds(0.1))
+        #expect(sent.last == .repeats(.all) && volume.repeats == .all)
         answers = false
         volume.refresh(for: song("Three", app: "music"), usesApps: true)
         try await Task.sleep(for: .seconds(0.1))
-        #expect(volume.level == mac)
+        #expect(volume.level == mac && volume.repeats == nil)
     }
 
     @Test func answers() {
-        #expect(AppVolume.answer(output: "45\n", error: "") == .level(0.45))
+        #expect(AppVolume.answer(output: "45 ALL\n", error: "") == .playing(level: 0.45, repeats: .all, cover: nil))
+        #expect(AppVolume.answer(output: "45 \n", error: "") == .playing(level: 0.45, repeats: nil, cover: nil))
+        #expect(AppVolume.scriptValues(for: .level(0.45)) == "45,false,null" && AppVolume.scriptValues(for: .repeats(.one)) == "null,false,'ONE'")
+        let cover = URL(string: "https://yt3.googleusercontent.com/abc=w800-h800-l90-rj")
+        #expect(AppVolume.answer(output: "45 - https://yt3.googleusercontent.com/abc=w544-h544-l90-rj\n", error: "") == .playing(level: 0.45, repeats: nil, cover: cover))
+        #expect(AppVolume.answer(output: "45 ONE file:///etc/hosts\n", error: "") == .playing(level: 0.45, repeats: .one, cover: nil))
         guard case let .failed(help) = AppVolume.answer(output: "", error: "execution error: turned off (12)") else { Issue.record(); return }
         #expect(help.contains("Allow JavaScript"))
     }

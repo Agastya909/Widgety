@@ -119,7 +119,7 @@ struct SettingsView: View {
                 Pills(label: "Hide when paused", selection: $hideAfter, options: [("Never", 0), ("1 min", 1), ("5", 5), ("10", 10)])
             }
             Toggle(isOn: Binding(get: { appVolume }, set: model.setAppVolume)) {
-                SettingLabel(title: "YouTube Music's own volume", note: model.volumeHelp ?? "Otherwise the volume bar moves the Mac's volume")
+                SettingLabel(title: "Control YouTube Music", note: model.volumeHelp ?? "Its volume, shuffle, repeat and sharp covers, in Brave")
             }
         } _: {
             LineSlider(title: "Movement", value: $movement, range: 0.4...1.8, low: "Calm", high: "Strong", ripples: true).disabled(!beats)

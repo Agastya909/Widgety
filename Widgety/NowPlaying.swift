@@ -1,6 +1,13 @@
 import AppKit
 import Observation
 
+/// The numbers are the ones macOS uses.
+enum Repeat: Int {
+    case off = 1, one, all
+
+    var next: Repeat { self == .off ? .all : self == .all ? .one : .off }
+}
+
 struct Track: Equatable {
     var title: String
     var artist = ""
@@ -10,6 +17,8 @@ struct Track: Equatable {
     var playing = false
     var art: Data?
     var app = "" // bundle identifier
+    var shuffles: Bool? // nil when the player doesn't share it, as with repeats
+    var repeats: Repeat?
 
     /// Nil when the payload has no title, which is how the helper reports "nothing playing".
     init?(payload: [String: Any]) {
@@ -21,6 +30,8 @@ struct Track: Equatable {
         timestamp = (payload["timestamp"] as? String).flatMap { try? Date($0, strategy: .iso8601) } ?? Date()
         playing = payload["playing"] as? Bool ?? false
         app = payload["bundleIdentifier"] as? String ?? ""
+        shuffles = (payload["shuffleMode"] as? Int).map { $0 > 1 }
+        repeats = (payload["repeatMode"] as? Int).flatMap(Repeat.init)
         art = (payload["artworkData"] as? String).flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
     }
 
@@ -38,11 +49,19 @@ final class NowPlaying {
 
     private(set) var track: Track?
     private(set) var pausedAt: Date?
+    /// Between two songs. `track` is still the old one, and shouldn't be shown.
+    private(set) var isLoading = false
     let artwork = Artwork()
+
+    /// Runs a helper command. Tests replace it, so they never touch the music that is really playing.
+    @ObservationIgnored var run: (_ function: String, _ value: Int, _ then: @escaping (_ worked: Bool) -> Void) -> Void = NowPlaying.runHelper
 
     @ObservationIgnored private var helper: Process?
     @ObservationIgnored private var buffer = Data()
     @ObservationIgnored private var pending: DispatchWorkItem?
+    @ObservationIgnored private var isAwaitingSkip = false
+    /// How long to wait for the next song. YouTube Music can take 4 seconds.
+    @ObservationIgnored var patience = 6.0
 
     private static let helperArguments = [
         Bundle.main.path(forResource: "mediaremote-adapter", ofType: "pl") ?? "",
@@ -52,7 +71,7 @@ final class NowPlaying {
     /// Stands in for a song in previews.
     @MainActor static func sample() -> NowPlaying {
         let player = NowPlaying()
-        player.track = Track(payload: ["title": "Song title", "artist": "Artist", "duration": 1200.0, "elapsedTime": 700.0, "playing": true])
+        player.track = Track(payload: ["title": "Song title", "artist": "Artist", "duration": 1200.0, "elapsedTime": 700.0, "playing": true, "shuffleMode": 1, "repeatMode": 3])
         player.artwork.show(sample: SampleCover.image)
         return player
     }
@@ -77,15 +96,46 @@ final class NowPlaying {
     /// Safari and other WebKit players accept play and pause but not toggle, so toggle is only the backup.
     func playPause() { send(track?.playing == true ? .pause : .play, orElse: .toggle) }
 
+    func skip(_ command: Command) {
+        guard track != nil else { return }
+        isAwaitingSkip = true
+        wait { $0.isLoading = false } // the player ignored it
+        send(command)
+    }
+
     /// The helper fails without sending anything if the player doesn't accept the command.
     func send(_ command: Command, orElse backup: Command? = nil) {
+        run("send", command.rawValue) { [weak self] worked in
+            if !worked, let backup { self?.send(backup) }
+        }
+    }
+
+    // These show the new state at once. The player's next update corrects it if it didn't agree.
+
+    func seek(to seconds: Double) {
+        guard let duration = track?.duration, duration > 0 else { return }
+        let seconds = min(max(seconds, 0), duration)
+        track?.elapsed = seconds
+        track?.timestamp = Date()
+        run("seek", Int(seconds * 1_000_000)) { _ in }
+    }
+
+    func setShuffle(_ on: Bool) {
+        track?.shuffles = on
+        run("shuffle", on ? 3 : 1) { _ in }
+    }
+
+    func setRepeat(_ mode: Repeat) {
+        track?.repeats = mode
+        run("repeat", mode.rawValue) { _ in }
+    }
+
+    private static func runHelper(_ function: String, _ value: Int, then: @escaping (_ worked: Bool) -> Void) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        process.arguments = Self.helperArguments + ["send", "\(command.rawValue)"]
-        if let backup {
-            process.terminationHandler = { [weak self] in
-                if $0.terminationStatus != 0 { DispatchQueue.main.async { self?.send(backup) } }
-            }
+        process.arguments = helperArguments + [function, "\(value)"]
+        process.terminationHandler = { process in
+            DispatchQueue.main.async { then(process.terminationStatus == 0) }
         }
         try? process.run()
     }
@@ -98,7 +148,6 @@ final class NowPlaying {
     private func restart() {
         helper?.terminate()
         buffer = Data()
-        pending?.cancel()
         apply(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.start() }
     }
@@ -114,17 +163,27 @@ final class NowPlaying {
         }
     }
 
-    /// A track change briefly reports nothing, then a title without art. Waiting avoids flicker.
+    /// Between songs a player reports nothing for a while, then a title, then the length and the cover.
     func update(_ new: Track?) {
+        // Late news about the old song. "Previous" can also restart it, which is the answer we're waiting for.
+        if isAwaitingSkip, let new, new.isSameSong(as: track), new.position(at: Date()) > 3 { return track = new }
+        guard new == nil, track != nil else { return apply(new) }
+        isAwaitingSkip = false
+        wait { $0.apply(nil) }
+    }
+
+    private func wait(orElse giveUp: @escaping (NowPlaying) -> Void) {
+        isLoading = true
         pending?.cancel()
-        let wait = new == nil ? 3 : (new!.art == nil && !new!.isSameSong(as: track)) ? 1.5 : 0
-        guard wait > 0, track != nil else { return apply(new) }
-        let work = DispatchWorkItem { [weak self] in self?.apply(new) }
+        let work = DispatchWorkItem { [weak self] in self.map(giveUp) }
         pending = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + patience, execute: work)
     }
 
     private func apply(_ new: Track?) {
+        pending?.cancel()
+        isAwaitingSkip = false
+        isLoading = false
         if let new, !new.playing {
             if pausedAt == nil || !new.isSameSong(as: track) { pausedAt = Date() }
         } else {

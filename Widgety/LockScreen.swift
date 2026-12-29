@@ -44,7 +44,7 @@ final class LockScreen {
     private func refresh() {
         let defaults = UserDefaults.standard
         weather.refresh()
-        volume.refresh(for: nowPlaying.track, usesApps: defaults.bool(forKey: "appVolume"))
+        if !nowPlaying.isLoading { volume.refresh(for: nowPlaying.track, usesApps: defaults.bool(forKey: "appVolume")) }
         let playing = nowPlaying.track?.playing == true
         keepAwake(playing)
         playing && defaults.bool(forKey: "beats") ? beats.start() : beats.stop()

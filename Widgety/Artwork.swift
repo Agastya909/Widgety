@@ -3,15 +3,20 @@ import CryptoKit
 import Observation
 import SwiftUI
 
-/// The cover shown for the current track: the player's small image first, then a sharp one from YouTube Music.
+/// The cover shown for the current track: the player's own image first, then a sharp one if the app can give it.
 @Observable
 final class Artwork {
     private(set) var image: NSImage? {
-        didSet { if image !== oldValue { colors = image.map(AlbumGlow.colors) ?? [] } }
+        didSet {
+            guard image !== oldValue else { return }
+            if image != nil { isLoading = false }
+            updateColors()
+        }
     }
+    /// True until the first cover arrives, or for 3 seconds if there is none.
+    private(set) var isLoading = false
+    /// The old song's colours stay until the new cover is known, so the card fades from one to the other.
     private(set) var colors: [Color.Resolved] = []
-    /// True while a fetched cover waits for the user's yes or no.
-    private(set) var needsAnswer = false
 
     @ObservationIgnored private var playerImage: NSImage?
     @ObservationIgnored private var key = ""
@@ -21,38 +26,39 @@ final class Artwork {
     init(cache: ArtworkCache = ArtworkCache()) { self.cache = cache }
 
     func show(_ track: Track?) {
-        // Without a length there is nothing to match on; the next update usually has it.
+        // A new song's length arrives just after its title, and is part of the key.
         let newKey = track.map { ArtworkCache.key(for: $0) } ?? ""
         if newKey != key {
             key = newKey
             isSharp = false
-            needsAnswer = false
+            isLoading = track != nil
             image = nil
             playerImage = nil
-            if let track, track.duration > 0, !cache.isRejected(newKey) { load(track, key: newKey) }
+            if let track, track.duration > 0 { load(track, key: newKey) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                guard let self, key == newKey, isLoading else { return }
+                isLoading = false
+                updateColors()
+            }
         }
         if let art = track?.art { playerImage = NSImage(data: art) }
         if !isSharp { image = playerImage }
     }
 
-    func show(sample: NSImage?) { image = sample }
-
-    func answer(isCorrect: Bool) {
-        needsAnswer = false
-        if isCorrect {
-            cache.confirm(key)
-        } else {
-            cache.reject(key)
-            isSharp = false
-            image = playerImage
-        }
+    private func updateColors() {
+        if let image { colors = AlbumGlow.colors(of: image) } else if !isLoading { colors = [] }
     }
 
+    func show(sample: NSImage?) { image = sample }
+
     private func load(_ track: Track, key: String) {
-        if let data = cache.read(key) { return useSharp(data) }
+        if cache.isConfirmed(key), let data = cache.read(key) { return useSharp(data) }
+        guard UserDefaults.standard.bool(forKey: "appVolume"), let app = AppVolume.all.first(where: { $0.bundleIDs.contains(track.app) }) else { return }
         Task { @MainActor in
-            guard let data = await YouTubeMusic.cover(for: track), NSImage(data: data) != nil else { return }
+            guard case let .playing(_, _, cover?) = await app.send(track.title, nil),
+                  let (data, _) = try? await URLSession.shared.data(from: cover), NSImage(data: data) != nil else { return }
             cache.write(data, key)
+            cache.confirm(key)
             if key == self.key { useSharp(data) }
         }
     }
@@ -61,11 +67,10 @@ final class Artwork {
         guard let sharp = NSImage(data: data) else { return }
         image = sharp
         isSharp = true
-        needsAnswer = !cache.isConfirmed(key)
     }
 }
 
-/// Covers on disk, plus the user's yes / no answers.
+/// Covers on disk. Only confirmed ones are used: earlier versions also saved guesses.
 struct ArtworkCache {
     var folder = URL.cachesDirectory.appending(path: "\(Bundle.main.bundleIdentifier ?? "Widgety")/Artwork")
     var limit = 100_000_000
@@ -93,15 +98,10 @@ struct ArtworkCache {
 
     func clear() { files().forEach { try? FileManager.default.removeItem(at: $0.url) } }
 
-    func isConfirmed(_ key: String) -> Bool { keys("confirmedArt").contains(key) }
-    func isRejected(_ key: String) -> Bool { keys("rejectedArt").contains(key) }
-    func confirm(_ key: String) { defaults.set(keys("confirmedArt") + [key], forKey: "confirmedArt") }
-    func reject(_ key: String) {
-        defaults.set(keys("rejectedArt") + [key], forKey: "rejectedArt")
-        try? FileManager.default.removeItem(at: folder.appending(path: key))
-    }
+    func isConfirmed(_ key: String) -> Bool { confirmed.contains(key) }
+    func confirm(_ key: String) { if !isConfirmed(key) { defaults.set(confirmed + [key], forKey: "confirmedArt") } }
 
-    private func keys(_ name: String) -> [String] { defaults.stringArray(forKey: name) ?? [] }
+    private var confirmed: [String] { defaults.stringArray(forKey: "confirmedArt") ?? [] }
 
     private func files() -> [(url: URL, size: Int, date: Date)] {
         let wanted: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
@@ -110,79 +110,5 @@ struct ArtworkCache {
             guard let values = try? url.resourceValues(forKeys: wanted) else { return nil }
             return (url, values.fileSize ?? 0, values.contentModificationDate ?? .distantPast)
         }
-    }
-}
-
-/// YouTube Music's own search. Unofficial: if it changes, covers fall back to the player's image.
-enum YouTubeMusic {
-    private static let songs = "EgWKAQIIAWoKEAkQBRAKEAMQBA=="
-    private static let videos = "EgWKAQIQAWoKEAkQChAFEAMQBA=="
-
-    static func cover(for track: Track) async -> Data? {
-        for filter in [songs, videos] {
-            guard let results = await search("\(track.title) \(track.artist)", filter: filter),
-                  let url = coverURL(in: results, for: track),
-                  let (image, _) = try? await URLSession.shared.data(from: url) else { continue }
-            return image
-        }
-        return nil
-    }
-
-    private static func search(_ query: String, filter: String) async -> Data? {
-        var request = URLRequest(url: URL(string: "https://music.youtube.com/youtubei/v1/search?prettyPrint=false")!)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: [
-            "context": ["client": ["clientName": "WEB_REMIX", "clientVersion": "1.20260101.01.00"]],
-            "query": query, "params": filter,
-        ])
-        return try? await URLSession.shared.data(for: request).0
-    }
-
-    /// The first result whose title, artist and length all match the track.
-    static func coverURL(in results: Data, for track: Track) -> URL? {
-        guard let json = try? JSONSerialization.jsonObject(with: results) else { return nil }
-        for item in items(in: json) {
-            let columns = (item["flexColumns"] as? [Any] ?? []).map(texts)
-            guard columns.count > 1,
-                  normalized(columns[0].joined()) == normalized(track.title),
-                  columns[1].contains(where: { !normalized($0).isEmpty && normalized(track.artist).contains(normalized($0)) }),
-                  let length = columns[1].compactMap(seconds).last, abs(length - track.duration) <= 3,
-                  let address = urls(in: item["thumbnail"] ?? [:]).last else { continue }
-            return URL(string: address.replacing(#/=w\d+-h\d+/#, with: "=w800-h800"))
-        }
-        return nil
-    }
-
-    static func normalized(_ text: String) -> String {
-        text.lowercased().filter { $0.isLetter || $0.isNumber }
-    }
-
-    static func seconds(_ text: String) -> Double? {
-        let parts = text.trimmingCharacters(in: .whitespaces).split(separator: ":").map { Double($0) }
-        guard parts.count > 1, !parts.contains(nil) else { return nil }
-        return parts.reduce(0) { $0 * 60 + $1! }
-    }
-
-    private static func items(in json: Any) -> [[String: Any]] {
-        if let object = json as? [String: Any] {
-            if let item = object["musicResponsiveListItemRenderer"] as? [String: Any] { return [item] }
-            return object.values.flatMap(items)
-        }
-        return (json as? [Any])?.flatMap(items) ?? []
-    }
-
-    private static func texts(in json: Any) -> [String] {
-        if let object = json as? [String: Any] {
-            return (object["text"] as? String).map { [$0] } ?? object.values.flatMap(texts)
-        }
-        return (json as? [Any])?.flatMap(texts) ?? []
-    }
-
-    private static func urls(in json: Any) -> [String] {
-        if let object = json as? [String: Any] {
-            return (object["url"] as? String).map { [$0] } ?? object.values.flatMap(urls)
-        }
-        return (json as? [Any])?.flatMap(urls) ?? []
     }
 }

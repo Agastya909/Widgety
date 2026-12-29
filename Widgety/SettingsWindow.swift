@@ -8,7 +8,7 @@ final class SettingsModel {
     private(set) var access: [Permission: Access] = [:]
     private(set) var volumeHelp: String?
     let weather: Weather
-    let volume = Volume(apps: [])
+    let volume = Volume()
 
     @ObservationIgnored private let live: NowPlaying
     @ObservationIgnored private let liveBeats = Beats()
@@ -40,8 +40,8 @@ final class SettingsModel {
 
     private func refresh() {
         weather.refresh()
-        volume.refresh(for: nil, usesApps: false)
         let defaults = UserDefaults.standard
+        if !live.isLoading { volume.refresh(for: live.track, usesApps: defaults.bool(forKey: "appVolume")) }
         let new: [Permission: Access] = [
             .location: weather.access,
             .audio: AudioPermission.access,

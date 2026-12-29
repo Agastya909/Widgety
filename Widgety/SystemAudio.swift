@@ -10,6 +10,8 @@ private func address(_ selector: AudioObjectPropertySelector, _ scope: AudioObje
 @Observable
 final class Volume {
     private(set) var level: Float?
+    /// The app's repeat mode. Nil unless the app is answering, so it also tells whether `press` works.
+    private(set) var repeats: Repeat?
 
     @ObservationIgnored private let apps: [AppVolume]
     @ObservationIgnored private var app: AppVolume?
@@ -17,7 +19,7 @@ final class Volume {
     @ObservationIgnored private var isAppAnswering = false
     @ObservationIgnored private var isAsking = false
     @ObservationIgnored private var lastAsked = Date.distantPast
-    @ObservationIgnored private var wanted: Float?
+    @ObservationIgnored private var wanted: AppVolume.Action?
 
     init(apps: [AppVolume] = AppVolume.all) { self.apps = apps }
 
@@ -26,7 +28,10 @@ final class Volume {
         let isNewSong = track?.title != title
         app = newApp
         title = track?.title ?? ""
-        if newApp == nil { isAppAnswering = false }
+        if newApp == nil {
+            isAppAnswering = false
+            if repeats != nil { repeats = nil }
+        }
         if !isAppAnswering { readMac() }
         if newApp != nil, isNewSong || Date().timeIntervalSince(lastAsked) >= 5 { askApp() }
     }
@@ -35,27 +40,37 @@ final class Volume {
         let value = min(max(value, 0), 1)
         guard isAppAnswering else { return setMac(value) }
         level = value
-        wanted = value
+        wanted = .level(value)
+        askApp()
+    }
+
+    /// Shuffle or repeat in the app that is answering.
+    func press(_ action: AppVolume.Action) {
+        guard isAppAnswering else { return }
+        if case let .repeats(mode) = action { repeats = mode }
+        wanted = action
         askApp()
     }
 
     /// One question at a time; while dragging, only the latest value is sent next.
     private func askApp() {
         guard let app, !isAsking else { return }
-        let title = title, value = wanted
+        let title = title, action = wanted
         wanted = nil
         isAsking = true
         lastAsked = Date()
         Task { @MainActor in
-            let answer = await app.send(title, value)
+            let answer = await app.send(title, action)
             isAsking = false
             guard self.app != nil else { return }
             if wanted != nil || title != self.title { return askApp() }
-            if case let .level(level) = answer {
+            if case let .playing(level, repeats, _) = answer {
                 isAppAnswering = true
                 if level != self.level { self.level = level }
+                if repeats != self.repeats { self.repeats = repeats }
             } else {
                 isAppAnswering = false
+                repeats = nil
                 readMac()
             }
         }

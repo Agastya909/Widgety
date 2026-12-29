@@ -30,7 +30,7 @@ enum Permission: CaseIterable, Identifiable {
         switch self {
         case .location: "Shows the weather for your city. Rounded to about 10 km before it goes to the weather service."
         case .audio: "Measures the music so the progress bar can move with it. Never saved or sent."
-        case .brave: "Moves YouTube Music's own volume. Only needed if you turn that on under Player."
+        case .brave: "For YouTube Music's own volume, shuffle, repeat and sharp covers. Only needed if you turn that on under Player."
         }
     }
 
