@@ -1,0 +1,169 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A10000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Widgety.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = MediaRemoteAdapter.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = WidgetyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = text.script.perl; name = "mediaremote-adapter.pl"; path = "Vendor/mediaremote-adapter/bin/mediaremote-adapter.pl"; sourceTree = "<group>"; };
+		A10000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text; name = "LICENSE"; path = "Vendor/mediaremote-adapter/LICENSE"; sourceTree = "<group>"; };
+		A10000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgety-Info.plist"; sourceTree = "<group>"; };
+		A10000000000000000000007 = {isa = PBXFileSystemSynchronizedRootGroup; path = "Widgety"; sourceTree = "<group>"; };
+		A10000000000000000000008 = {isa = PBXFileSystemSynchronizedRootGroup; path = "WidgetyTests"; sourceTree = "<group>"; };
+		A10000000000000000000009 = {isa = PBXFileSystemSynchronizedRootGroup; path = "Vendor/mediaremote-adapter/src"; sourceTree = "<group>"; };
+		A1000000000000000000000A = {isa = PBXGroup; children = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003); name = Products; sourceTree = "<group>"; };
+		A1000000000000000000000B = {isa = PBXGroup; children = (A10000000000000000000007, A10000000000000000000008, A10000000000000000000009, A10000000000000000000004, A10000000000000000000005, A10000000000000000000006, A1000000000000000000000A); sourceTree = "<group>"; };
+		A1000000000000000000000C = {isa = PBXBuildFile; fileRef = A10000000000000000000004; };
+		A1000000000000000000000D = {isa = PBXBuildFile; fileRef = A10000000000000000000005; };
+		A1000000000000000000000E = {isa = PBXBuildFile; fileRef = A10000000000000000000002; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy); }; };
+		A1000000000000000000000F = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000010 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000012 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000C, A1000000000000000000000D); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000013 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 10; files = (A1000000000000000000000E); name = "Embed Frameworks"; runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000016 = {isa = PBXContainerItemProxy; containerPortal = A10000000000000000000014; proxyType = 1; remoteGlobalIDString = A10000000000000000000015; remoteInfo = tFw; };
+		A10000000000000000000017 = {isa = PBXTargetDependency; target = A10000000000000000000015; targetProxy = A10000000000000000000016; };
+		A10000000000000000000019 = {isa = PBXContainerItemProxy; containerPortal = A10000000000000000000014; proxyType = 1; remoteGlobalIDString = A10000000000000000000018; remoteInfo = tApp; };
+		A1000000000000000000001A = {isa = PBXTargetDependency; target = A10000000000000000000018; targetProxy = A10000000000000000000019; };
+		A10000000000000000000018 = {isa = PBXNativeTarget; buildConfigurationList = A1000000000000000000001B; buildPhases = (A1000000000000000000000F, A10000000000000000000012, A10000000000000000000013); buildRules = (); dependencies = (A10000000000000000000017); fileSystemSynchronizedGroups = (A10000000000000000000007); name = Widgety; productName = Widgety; productReference = A10000000000000000000001; productType = "com.apple.product-type.application"; };
+		A10000000000000000000015 = {isa = PBXNativeTarget; buildConfigurationList = A1000000000000000000001C; buildPhases = (A10000000000000000000010); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A10000000000000000000009); name = MediaRemoteAdapter; productName = MediaRemoteAdapter; productReference = A10000000000000000000002; productType = "com.apple.product-type.framework"; };
+		A1000000000000000000001E = {isa = PBXNativeTarget; buildConfigurationList = A1000000000000000000001D; buildPhases = (A10000000000000000000011); buildRules = (); dependencies = (A1000000000000000000001A); fileSystemSynchronizedGroups = (A10000000000000000000008); name = WidgetyTests; productName = WidgetyTests; productReference = A10000000000000000000003; productType = "com.apple.product-type.bundle.unit-test"; };
+		A10000000000000000000014 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2620; }; buildConfigurationList = A1000000000000000000001F; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A1000000000000000000000B; productRefGroup = A1000000000000000000000A; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000018, A10000000000000000000015, A1000000000000000000001E); };
+		A10000000000000000000020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A10000000000000000000022 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Widgety-Info.plist;
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSLocationUsageDescription = "Widgety shows the temperature for your city on the lock screen.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Widgety shows the temperature for your city on the lock screen.";
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.agastya909.widgety;
+			};
+			name = Debug;
+		};
+		A10000000000000000000023 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Widgety-Info.plist;
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSLocationUsageDescription = "Widgety shows the temperature for your city on the lock screen.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Widgety shows the temperature for your city on the lock screen.";
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.agastya909.widgety;
+			};
+			name = Release;
+		};
+		A10000000000000000000024 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = NO;
+				GCC_SYMBOLS_PRIVATE_EXTERN = NO;
+				HEADER_SEARCH_PATHS = ("$(SRCROOT)/Vendor/mediaremote-adapter/src", "$(SRCROOT)/Vendor/mediaremote-adapter/include");
+				OTHER_LDFLAGS = ("-framework", Foundation, "-framework", AppKit, "-framework", UniformTypeIdentifiers);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vandenbe.MediaRemoteAdapter;
+				SKIP_INSTALL = YES;
+				STRIP_INSTALLED_PRODUCT = NO;
+			};
+			name = Debug;
+		};
+		A10000000000000000000025 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = NO;
+				GCC_SYMBOLS_PRIVATE_EXTERN = NO;
+				HEADER_SEARCH_PATHS = ("$(SRCROOT)/Vendor/mediaremote-adapter/src", "$(SRCROOT)/Vendor/mediaremote-adapter/include");
+				OTHER_LDFLAGS = ("-framework", Foundation, "-framework", AppKit, "-framework", UniformTypeIdentifiers);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vandenbe.MediaRemoteAdapter;
+				SKIP_INSTALL = YES;
+				STRIP_INSTALLED_PRODUCT = NO;
+			};
+			name = Release;
+		};
+		A10000000000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.agastya909.widgety.tests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Widgety.app/Contents/MacOS/Widgety";
+			};
+			name = Debug;
+		};
+		A10000000000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.agastya909.widgety.tests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Widgety.app/Contents/MacOS/Widgety";
+			};
+			name = Release;
+		};
+		A1000000000000000000001F = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000020, A10000000000000000000021);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000001B = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000022, A10000000000000000000023);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000001C = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000024, A10000000000000000000025);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000001D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000026, A10000000000000000000027);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = A10000000000000000000014;
+}

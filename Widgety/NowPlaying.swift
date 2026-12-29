@@ -1,0 +1,119 @@
+import AppKit
+import Observation
+
+struct Track: Equatable {
+    var title: String
+    var artist = ""
+    var duration = 0.0
+    var elapsed = 0.0
+    var timestamp = Date()
+    var playing = false
+    var art: Data?
+    var app = "" // bundle identifier
+
+    /// Nil when the payload has no title, which is how the helper reports "nothing playing".
+    init?(payload: [String: Any]) {
+        guard let title = payload["title"] as? String, !title.isEmpty else { return nil }
+        self.title = title
+        artist = payload["artist"] as? String ?? ""
+        duration = payload["duration"] as? Double ?? 0
+        elapsed = payload["elapsedTime"] as? Double ?? 0
+        timestamp = (payload["timestamp"] as? String).flatMap { try? Date($0, strategy: .iso8601) } ?? Date()
+        playing = payload["playing"] as? Bool ?? false
+        app = payload["bundleIdentifier"] as? String ?? ""
+        art = (payload["artworkData"] as? String).flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
+    }
+
+    func isSameSong(as other: Track?) -> Bool { title == other?.title && artist == other?.artist }
+
+    func position(at now: Date) -> Double {
+        min(max(elapsed + (playing ? now.timeIntervalSince(timestamp) : 0), 0), duration)
+    }
+}
+
+/// Reads and controls whatever macOS treats as now playing, through the bundled mediaremote-adapter.
+@Observable
+final class NowPlaying {
+    enum Command: Int { case toggle = 2, next = 4, previous = 5 }
+
+    private(set) var track: Track?
+    private(set) var pausedAt: Date?
+    let artwork = Artwork()
+
+    @ObservationIgnored private var helper: Process?
+    @ObservationIgnored private var buffer = Data()
+    @ObservationIgnored private var pending: DispatchWorkItem?
+
+    private static let helperArguments = [
+        Bundle.main.path(forResource: "mediaremote-adapter", ofType: "pl") ?? "",
+        (Bundle.main.privateFrameworksPath ?? "") + "/MediaRemoteAdapter.framework",
+    ]
+
+    func start() {
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // The shell kills the helper once our end of stdin closes, so it can't outlive the app.
+        process.arguments = ["-c", #""$@" & p=$!; exec 1>&-; read _; kill $p"#, "sh", "/usr/bin/perl"]
+            + Self.helperArguments + ["stream", "--no-diff", "--debounce=100"]
+        process.standardInput = Pipe()
+        process.standardOutput = output
+        output.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            if data.isEmpty { handle.readabilityHandler = nil }
+            DispatchQueue.main.async { data.isEmpty ? self?.restart() : self?.receive(data) }
+        }
+        try? process.run()
+        helper = process
+    }
+
+    func send(_ command: Command) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
+        process.arguments = Self.helperArguments + ["send", "\(command.rawValue)"]
+        try? process.run()
+    }
+
+    func isHidden(afterMinutes minutes: Int, now: Date = Date()) -> Bool {
+        guard minutes > 0, let pausedAt else { return false }
+        return now.timeIntervalSince(pausedAt) >= Double(minutes) * 60
+    }
+
+    private func restart() {
+        helper?.terminate()
+        buffer = Data()
+        pending?.cancel()
+        apply(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.start() }
+    }
+
+    private func receive(_ data: Data) {
+        buffer.append(data)
+        while let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
+            let line = buffer[buffer.startIndex..<newline]
+            buffer = Data(buffer[(newline + 1)...])
+            guard let message = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                  let payload = message["payload"] as? [String: Any] else { continue }
+            update(Track(payload: payload))
+        }
+    }
+
+    /// A track change briefly reports nothing, then a title without art. Waiting avoids flicker.
+    func update(_ new: Track?) {
+        pending?.cancel()
+        let wait = new == nil ? 3 : (new!.art == nil && !new!.isSameSong(as: track)) ? 1.5 : 0
+        guard wait > 0, track != nil else { return apply(new) }
+        let work = DispatchWorkItem { [weak self] in self?.apply(new) }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
+    }
+
+    private func apply(_ new: Track?) {
+        if let new, !new.playing {
+            if pausedAt == nil || !new.isSameSong(as: track) { pausedAt = Date() }
+        } else {
+            pausedAt = nil
+        }
+        track = new
+        artwork.show(new)
+    }
+}

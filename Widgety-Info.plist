@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Widgety measures the sound of your Mac to move the beats animation. Audio is never saved or sent.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Widgety moves the volume slider in YouTube Music.</string>
+</dict>
+</plist>
