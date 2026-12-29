@@ -34,7 +34,7 @@ struct Track: Equatable {
 /// Reads and controls whatever macOS treats as now playing, through the bundled mediaremote-adapter.
 @Observable
 final class NowPlaying {
-    enum Command: Int { case toggle = 2, next = 4, previous = 5 }
+    enum Command: Int { case play = 0, pause, toggle, next = 4, previous }
 
     private(set) var track: Track?
     private(set) var pausedAt: Date?
@@ -74,10 +74,19 @@ final class NowPlaying {
         helper = process
     }
 
-    func send(_ command: Command) {
+    /// Safari and other WebKit players accept play and pause but not toggle, so toggle is only the backup.
+    func playPause() { send(track?.playing == true ? .pause : .play, orElse: .toggle) }
+
+    /// The helper fails without sending anything if the player doesn't accept the command.
+    func send(_ command: Command, orElse backup: Command? = nil) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         process.arguments = Self.helperArguments + ["send", "\(command.rawValue)"]
+        if let backup {
+            process.terminationHandler = { [weak self] in
+                if $0.terminationStatus != 0 { DispatchQueue.main.async { self?.send(backup) } }
+            }
+        }
         try? process.run()
     }
 

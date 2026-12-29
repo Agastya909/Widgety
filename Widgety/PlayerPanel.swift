@@ -49,7 +49,7 @@ struct PlayerPanel: View {
 
     private var cover: some View {
         let playing = nowPlaying.track?.playing == true
-        return Button { nowPlaying.send(.toggle) } label: {
+        return Button { nowPlaying.playPause() } label: {
             Group {
                 if let image = nowPlaying.artwork.image {
                     Image(nsImage: image).resizable().scaledToFill()
@@ -116,7 +116,7 @@ struct PlayerPanel: View {
         return HStack(spacing: art * 0.14) {
             Button { nowPlaying.send(.previous) } label: { Image(systemName: "backward.fill") }
                 .accessibilityLabel("Previous")
-            Button { nowPlaying.send(.toggle) } label: {
+            Button { nowPlaying.playPause() } label: {
                 Image(systemName: playing ? "pause.fill" : "play.fill")
                     .contentTransition(.symbolEffect(.replace))
                     .font(.system(size: art * 0.095))

@@ -33,6 +33,11 @@ struct TrackTests {
 }
 
 struct NowPlayingTests {
+    @Test func commandNumbersMatchMacOS() {
+        let commands: [NowPlaying.Command] = [.play, .pause, .toggle, .next, .previous]
+        #expect(commands.map(\.rawValue) == [0, 1, 2, 4, 5])
+    }
+
     @Test @MainActor func pausedPlayerHidesOnlyAfterTheChosenTime() {
         let player = NowPlaying()
         player.update(track(playing: false, art: "AA=="))
