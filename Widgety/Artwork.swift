@@ -35,6 +35,8 @@ final class Artwork {
         if !isSharp { image = playerImage }
     }
 
+    func show(sample: NSImage?) { image = sample }
+
     func answer(isCorrect: Bool) {
         needsAnswer = false
         if isCorrect {

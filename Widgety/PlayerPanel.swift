@@ -94,7 +94,7 @@ struct PlayerPanel: View {
             let value = duration > 0 ? position / duration : 0
             VStack(spacing: art * (waves ? 0.055 : 0.02)) {
                 if waves {
-                    WaveBar(value: value, levels: beats.levels * movement, rigidity: rigidity, time: context.date.timeIntervalSinceReferenceDate, art: art)
+                    WaveBar(value: value, levels: beats.levels(at: context.date) * movement, rigidity: rigidity, time: context.date.timeIntervalSinceReferenceDate, art: art)
                 } else {
                     Bar(value: value)
                 }
@@ -225,7 +225,7 @@ private struct Bar: View {
 }
 
 /// A progress bar whose played part ripples with the music.
-private struct WaveBar: View {
+struct WaveBar: View {
     let value: Double
     let levels: SIMD3<Double>
     let rigidity: Double

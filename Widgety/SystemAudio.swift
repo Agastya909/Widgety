@@ -94,7 +94,20 @@ final class Beats {
     @ObservationIgnored private var device = AudioObjectID(kAudioObjectUnknown)
     @ObservationIgnored private var ioProc: AudioDeviceIOProcID?
 
+    private let isSample: Bool
+
+    init(isSample: Bool = false) { self.isSample = isSample }
+
     var isRunning: Bool { ioProc != nil }
+
+    func levels(at date: Date) -> SIMD3<Double> { isSample ? Self.sampleLevels(at: date) : levels }
+
+    /// A made-up beat for previews.
+    static func sampleLevels(at date: Date) -> SIMD3<Double> {
+        let time = date.timeIntervalSinceReferenceDate
+        func pulse(_ rate: Double) -> Double { exp(-(time * rate).truncatingRemainder(dividingBy: 1) * 4) }
+        return SIMD3(0.25 + 0.6 * pulse(1.9), 0.45 + 0.25 * sin(time * 1.3), 0.2 + 0.5 * pulse(3.8))
+    }
 
     /// The first start makes macOS ask for system audio permission. If refused, the levels stay at zero.
     func start() {

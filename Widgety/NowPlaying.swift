@@ -49,6 +49,14 @@ final class NowPlaying {
         (Bundle.main.privateFrameworksPath ?? "") + "/MediaRemoteAdapter.framework",
     ]
 
+    /// Stands in for a song in previews.
+    @MainActor static func sample() -> NowPlaying {
+        let player = NowPlaying()
+        player.track = Track(payload: ["title": "Song title", "artist": "Artist", "duration": 1200.0, "elapsedTime": 700.0, "playing": true])
+        player.artwork.show(sample: SampleCover.image)
+        return player
+    }
+
     func start() {
         let process = Process(), output = Pipe()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")

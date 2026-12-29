@@ -10,8 +10,8 @@ final class LockScreen {
         var screen: NSRect
     }
 
-    private let nowPlaying = NowPlaying()
-    private let weather = Weather()
+    let nowPlaying = NowPlaying()
+    let weather = Weather()
     private let volume = Volume()
     private let beats = Beats()
     private var windows: [NSWindow] = []
@@ -19,7 +19,7 @@ final class LockScreen {
     private var timer: Timer?
     private var awake: IOPMAssertionID?
 
-    init() {
+    func start() {
         nowPlaying.start()
         let center = DistributedNotificationCenter.default()
         center.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in self?.lock() }

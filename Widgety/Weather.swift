@@ -6,6 +6,7 @@ import Observation
 @Observable
 final class Weather: NSObject, CLLocationManagerDelegate {
     private(set) var report: WeatherReport?
+    private(set) var access = Access.notAsked
 
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var lastUpdate = Date.distantPast
@@ -14,17 +15,27 @@ final class Weather: NSObject, CLLocationManagerDelegate {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyReduced
+    }
+
+    func requestAccess() {
+        UserDefaults.standard.set(true, forKey: "usesWeather")
         manager.requestWhenInUseAuthorization()
     }
 
     /// Safe to call often; does nothing until the last reading is 30 minutes old.
     func refresh() {
-        guard Date().timeIntervalSince(lastUpdate) > 30 * 60 else { return }
+        guard access == .allowed, Date().timeIntervalSince(lastUpdate) > 30 * 60 else { return }
         lastUpdate = Date()
         manager.requestLocation()
     }
 
     func locationManagerDidChangeAuthorization(_: CLLocationManager) {
+        switch manager.authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse: access = .allowed
+        case .notDetermined: access = .notAsked
+        default: access = .denied
+        }
+        if access != .allowed { report = nil }
         lastUpdate = .distantPast
         refresh()
     }
@@ -80,6 +91,9 @@ struct WeatherReport: Equatable {
         self.low = low
         self.city = city
     }
+
+    /// Stands in for the real weather in previews.
+    static let sample = WeatherReport(json: Data(#"{"current":{"temperature_2m":18,"apparent_temperature":17,"weather_code":2},"daily":{"temperature_2m_max":[21],"temperature_2m_min":[12]}}"#.utf8), city: "Lisbon")
 
     var line: String { [Self.degrees(temperature, showsScale: true), city].compactMap { $0 }.joined(separator: "  ") }
 

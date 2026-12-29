@@ -178,6 +178,39 @@ struct AppVolumeTests {
     }
 }
 
+struct SettingsTests {
+    @Test func audioAccessCodes() {
+        #expect(AudioPermission.access(0) == .allowed && AudioPermission.access(1) == .denied && AudioPermission.access(2) == .notAsked)
+    }
+
+    @Test func resetKeepsSwitches() {
+        let name = "test-\(UUID().uuidString)", defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("light", forKey: "theme")
+        defaults.set(0.9, forKey: "glass")
+        defaults.set(true, forKey: "beats")
+        SettingsModel.reset(defaults)
+        #expect(defaults.object(forKey: "theme") == nil && defaults.object(forKey: "glass") == nil && defaults.bool(forKey: "beats"))
+    }
+
+    /// Content placed straight in a titled window once kept growing it until AppKit ended the app.
+    @Test(arguments: [true, false]) @MainActor func windowKeepsItsSize(setup: Bool) async throws {
+        let settings = SettingsWindow(model: SettingsModel(nowPlaying: NowPlaying(), weather: Weather()))
+        settings.show(setup: setup)
+        try await Task.sleep(for: .seconds(0.8))
+        #expect(settings.window?.frame.size == SettingsRoot.size(isSetup: setup))
+        settings.window?.close()
+        #expect(settings.window == nil)
+    }
+
+    @Test @MainActor func previewUsesTheSongThatIsPlaying() {
+        let player = NowPlaying(), model = SettingsModel(nowPlaying: player, weather: Weather())
+        #expect(model.nowPlaying.track?.title == "Song title" && model.nowPlaying.artwork.image != nil)
+        player.update(track("Real", art: "AA=="))
+        #expect(model.nowPlaying.track?.title == "Real")
+    }
+}
+
 struct AlbumGlowTests {
     private func cover(top: NSColor, bottom: NSColor) -> NSImage {
         NSImage(size: NSSize(width: 80, height: 80), flipped: true) { rect in
