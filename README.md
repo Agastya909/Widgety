@@ -15,7 +15,7 @@
 
 Widgety is a small menu bar app. Lock your Mac and it shows what's playing, with controls that work without unlocking. Your wallpaper and the password or Touch ID prompt stay where they are.
 
-- **Music player:** album art, title, artist, progress, previous, play/pause, next and volume. It works with any app that shows up in macOS's Now Playing, including browsers.
+- **Music player:** album art, title, artist, a progress bar you can click or drag, previous, play/pause, next and volume. Shuffle and repeat appear for players that offer them. It works with any app that shows up in macOS's Now Playing, including browsers.
 - **A progress bar that moves with the music:** bass makes slow swells, and treble adds small ripples.
 - **Clock and weather:** digital or analog, with the temperature, conditions, and the day's high and low.
 - **Three themes:** Dark, Light, and Album, which takes its colours from the cover.
@@ -94,7 +94,7 @@ The top of the window previews your lock screen, with the song that's playing, a
 |---|---|
 | **Beats** | Makes the progress bar move with the music. Needs the system audio permission |
 | **Hide when paused** | Never, or after 1, 5 or 10 minutes |
-| **YouTube Music's own volume** | The volume bar moves YouTube Music's own slider instead of the Mac's volume. [Needs a short setup](#youtube-music-volume) |
+| **Control YouTube Music** | Adds shuffle, repeat and sharper covers, and the volume bar moves YouTube Music's own slider instead of the Mac's volume. Brave only. [Needs a short setup](#youtube-music-controls) |
 | **Movement** | How tall the waves get, from Calm to Strong |
 | **Waves** | Their shape, from long and Smooth to short and Rigid |
 
@@ -122,17 +122,17 @@ Widgety asks only for what a feature needs. Everything else keeps working if you
 |---|---|---|
 | **Location** | To show the weather for your city | No weather |
 | **System audio recording** | To measure how loud the bass, middle and treble are for Beats. Sound is measured in memory, and never saved or sent | The progress bar doesn't move with the music |
-| **Automation (Brave)** | To move YouTube Music's volume slider | The volume bar controls the Mac's volume |
+| **Automation (Brave)** | To use YouTube Music's own volume, shuffle, repeat and sharp covers | The volume bar controls the Mac's volume, covers are smaller, and YouTube Music has no shuffle or repeat buttons |
 
 You can see and change these in Widgety's Settings, under **Permissions**.
 
-### YouTube Music volume
+### YouTube Music controls
 
 This works with YouTube Music in the [Brave](https://brave.com) browser, as a tab or an installed app.
 
 1. In Brave's menu bar, turn on **View → Developer → Allow JavaScript from Apple Events**.
 2. Play a song in YouTube Music.
-3. In Widgety's Settings, under **Player**, turn on **YouTube Music's own volume** and click **Allow** when macOS asks.
+3. In Widgety's Settings, under **Player**, turn on **Control YouTube Music** and click **Allow** when macOS asks.
 
 > [!WARNING]
 > The Brave setting isn't only for Widgety. Any app you allow to control Brave can then run code in your open pages. Turn it off if you stop using this.
@@ -143,7 +143,7 @@ Widgety has no account, no analytics and no server of its own. It goes online fo
 
 - **Weather:** your location, rounded to about 10 km, goes to [Open-Meteo](https://open-meteo.com/).
 - **City name:** your location goes to Apple's Maps service.
-- **Sharper album covers:** the song's title and artist go to YouTube Music's search. If you see ✓ and ✕ on a cover, they ask whether it's the right one.
+- **Sharper album covers:** with **Control YouTube Music** on, Widgety downloads the cover from the address your open YouTube Music page uses. Other players show the cover they provide.
 
 Anyone who can see your locked Mac can see what's playing, and can use the music and volume controls.
 
@@ -151,7 +151,7 @@ Anyone who can see your locked Mac can see what's playing, and can use the music
 
 - **It uses private parts of macOS.** Apple has no public way to draw on the lock screen, read what's playing, or check the audio permission, so a macOS update could break Widgety. It also can't be on the App Store.
 - **The display stays on while music plays on the lock screen.** It sleeps as usual once you pause.
-- **YouTube Music's search is unofficial.** If it changes, you'll see the smaller cover from your music app.
+- **YouTube Music's page can change.** If it does, its volume, shuffle, repeat or sharp covers may stop working until Widgety is updated.
 
 ## Credits
 
