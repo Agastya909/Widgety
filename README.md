@@ -6,6 +6,7 @@
 
 ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white)
+[![Download](https://img.shields.io/github/v/release/Agastya909/Widgety?label=download&color=green)](https://github.com/Agastya909/Widgety/releases/latest)
 [![MIT License](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 <img src="images/hero.jpg" alt="Widgety on a grey wallpaper: date, large clock and weather on the left, a music player with album art on the right" width="100%">
@@ -23,11 +24,18 @@ Widgety is a small menu bar app. Lock your Mac and it shows what's playing, with
 
 ## Before you start
 
-1. **You need macOS 26 or later, and Xcode 26 or later to build it.** There's no ready-made download yet.
+1. **You need macOS 26 or later.** Widgety is built for Apple silicon and Intel, but hasn't been tested on a real Intel Mac yet.
 2. **Turn off Apple's lock screen clock,** or you'll see two clocks. Open **System Settings → Lock Screen** and set **Show large clock** to **Never**.
 3. **Optional: use a monochrome wallpaper.** Plain greys and soft gradients look best, because the glass, the text and the album colours stand out. Any wallpaper works. If yours is bright or busy, try the Light theme or move the Glass slider towards Solid.
 
 ## Install
+
+1. Download the DMG from the [latest release](https://github.com/Agastya909/Widgety/releases/latest), open it, and drag **Widgety** to **Applications**.
+2. Open Widgety. macOS will block it the first time, because the app isn't notarized by Apple.
+3. Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, and confirm.
+
+<details>
+<summary><b>Or build it yourself</b> (needs Xcode 26 or later)</summary>
 
 ```sh
 git clone https://github.com/Agastya909/Widgety.git
@@ -37,7 +45,9 @@ cp -R build/Build/Products/Release/Widgety.app /Applications/
 open /Applications/Widgety.app
 ```
 
-Then:
+</details>
+
+### First steps
 
 1. Click the **♫** icon in the menu bar and choose **Settings…**
 2. Allow location if you want the weather.
@@ -47,7 +57,7 @@ Then:
 Widgety opens at login from then on. You can turn that off in Settings.
 
 > [!TIP]
-> Answer permission prompts while your Mac is unlocked, because you can't answer them on the lock screen. After you build a new version, macOS may ask again. If something stops working, turn its setting off and on.
+> Answer permission prompts while your Mac is unlocked, because you can't answer them on the lock screen. After you update Widgety, macOS may ask again. If something stops working, turn its setting off and on.
 
 ## Themes
 
