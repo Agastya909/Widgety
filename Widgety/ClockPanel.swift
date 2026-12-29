@@ -14,10 +14,7 @@ struct ClockPanel: View {
                     .font(.system(size: art * 0.075, weight: .semibold))
                 switch clock {
                 case .digital:
-                    Text(context.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
-                        .font(.system(size: art * 0.5, weight: .bold))
-                        .monospacedDigit()
-                        .lineLimit(1)
+                    Self.time(context.date, art: art)
                 case .analog:
                     AnalogClock(date: context.date)
                         .frame(width: art * 0.85, height: art * 0.85)
@@ -37,8 +34,18 @@ struct ClockPanel: View {
         }
         .foregroundStyle(theme.ink)
         .shadow(color: theme.clockShadow, radius: 10, y: 1)
-        .frame(width: art * 1.35)
+        .frame(width: Self.width(art: art))
         .padding(28)
+    }
+
+    static func width(art: CGFloat) -> CGFloat { art * 1.35 }
+
+    /// Four digits must fit in `width`, or the time is cut to "10:…".
+    static func time(_ date: Date, art: CGFloat) -> some View {
+        Text(date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+            .font(.system(size: art * 0.47, weight: .bold))
+            .monospacedDigit()
+            .lineLimit(1)
     }
 }
 

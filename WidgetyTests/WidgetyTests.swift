@@ -164,6 +164,12 @@ struct SmallPartsTests {
 }
 
 struct ClockPanelTests {
+    @Test(arguments: [(10, 6), (12, 48), (22, 8), (23, 59)]) @MainActor func fourDigitTimesFit(hour: Int, minute: Int) throws {
+        let date = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: hour, minute: minute)))
+        let time = NSHostingView(rootView: ClockPanel.time(date, art: 561.6))
+        #expect(time.fittingSize.width <= ClockPanel.width(art: 561.6))
+    }
+
     /// A text that shrinks to fit once made AppKit lay out this window forever and end the app.
     @Test @MainActor func weatherSettlesInAWindow() async throws {
         let json = #"{"current":{"temperature_2m":24.4,"apparent_temperature":26.1,"weather_code":95},"daily":{"temperature_2m_max":[29.2],"temperature_2m_min":[17.8]}}"#
